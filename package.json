@@ -1,0 +1,88 @@
+{
+  "name": "@dylanmerigaud/config",
+  "version": "0.1.0",
+  "description": "Shared eslint presets (+ bundled custom-rule plugin), prettier config, and tsconfig base for Dylan Merigaud's micro-SaaS bets.",
+  "license": "MIT",
+  "author": "Dylan Merigaud",
+  "type": "module",
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DylanMerigaud/config.git"
+  },
+  "files": [
+    "dist",
+    "tsconfig"
+  ],
+  "exports": {
+    "./eslint/base": {
+      "types": "./dist/eslint/base.d.ts",
+      "default": "./dist/eslint/base.js"
+    },
+    "./eslint/next": {
+      "types": "./dist/eslint/next.d.ts",
+      "default": "./dist/eslint/next.js"
+    },
+    "./eslint/vitest": {
+      "types": "./dist/eslint/vitest.d.ts",
+      "default": "./dist/eslint/vitest.js"
+    },
+    "./prettier": {
+      "types": "./dist/prettier.d.ts",
+      "default": "./dist/prettier.js"
+    },
+    "./tsconfig/next.json": "./tsconfig/next.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run clean && pnpm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.39.4",
+    "@next/eslint-plugin-next": "^16.2.10",
+    "@tanstack/eslint-plugin-query": "^5.101.2",
+    "@typescript-eslint/utils": "^8.63.0",
+    "@vitest/eslint-plugin": "^1.6.23",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-check-file": "^3.3.1",
+    "eslint-plugin-eslint-comments": "^3.2.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-no-relative-import-paths": "^1.6.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^6.1.0",
+    "prettier-plugin-tailwindcss": "^0.8.0",
+    "typescript-eslint": "^8.63.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9",
+    "prettier": "^3",
+    "typescript": ">=5.5"
+  },
+  "peerDependenciesMeta": {
+    "prettier": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/eslint-plugin-jsx-a11y": "^6.10.1",
+    "@types/node": "^22.19.21",
+    "@typescript-eslint/rule-tester": "^8.63.0",
+    "eslint": "^9.39.4",
+    "prettier": "^3.9.5",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
