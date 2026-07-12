@@ -1,6 +1,6 @@
 {
   "name": "@dylanmerigaud/config",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Shared eslint presets (+ bundled custom-rule plugin), prettier config, and tsconfig base for Dylan Merigaud's micro-SaaS bets.",
   "license": "MIT",
   "author": "Dylan Merigaud",
