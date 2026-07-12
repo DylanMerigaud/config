@@ -42,13 +42,12 @@ describe("prefer-use-event-callback ESLint rule", () => {
           name: "Object method named useCallback is allowed",
         },
         {
-          // The rule matches on the call-site identifier, so a renamed import
-          // (import { useCallback as x }) is NOT caught. Documented limitation.
+          // A local useCallback NOT imported from react is fine.
           code: `
-            import { useCallback as useStableCallback } from "react";
-            const handleClick = useStableCallback(() => {}, []);
+            const useCallback = (fn) => fn;
+            const x = useCallback(() => {});
           `,
-          name: "Aliased useCallback import is not flagged (matches on call-site name)",
+          name: "Local useCallback not imported from react is allowed",
         },
       ],
 
@@ -82,6 +81,14 @@ describe("prefer-use-event-callback ESLint rule", () => {
           `,
           errors: [{ messageId: "preferUseEventCallback" }],
           name: "React.useCallback member call should be flagged",
+        },
+        {
+          code: `
+            import { useCallback as useStableCallback } from "react";
+            const handleClick = useStableCallback(() => {}, []);
+          `,
+          errors: [{ messageId: "preferUseEventCallback", data: { hook: "useStableCallback" } }],
+          name: "Aliased useCallback import is now flagged (tracks the local binding)",
         },
       ],
   });

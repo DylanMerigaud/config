@@ -23,7 +23,9 @@ export const preferUseEventCallback = createRule({
     },
   },
   create: (context) => {
-    let hasUseCallbackImport = false;
+    // The local name `useCallback` is bound to (the alias if renamed on import),
+    // e.g. `import { useCallback as x }` -> "x". Null until a react import binds it.
+    let useCallbackLocalName: string | null = null;
     let hasReactImport = false;
 
     return {
@@ -36,17 +38,20 @@ export const preferUseEventCallback = createRule({
               s.imported.type === "Identifier" &&
               s.imported.name === "useCallback",
           );
-          if (useCallbackSpecifier) hasUseCallbackImport = true;
+          if (useCallbackSpecifier) {
+            // `.local.name` is the alias when renamed, else "useCallback".
+            useCallbackLocalName = useCallbackSpecifier.local.name;
+          }
         }
       },
       CallExpression(node) {
         let hookName: string | null = null;
         if (
           node.callee.type === "Identifier" &&
-          node.callee.name === "useCallback" &&
-          hasUseCallbackImport
+          useCallbackLocalName !== null &&
+          node.callee.name === useCallbackLocalName
         ) {
-          hookName = "useCallback";
+          hookName = useCallbackLocalName;
         }
         if (
           node.callee.type === "MemberExpression" &&

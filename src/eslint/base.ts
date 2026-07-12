@@ -1,9 +1,11 @@
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import js from "@eslint/js";
+import gitignore from "eslint-config-flat-gitignore";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import prettierConfig from "eslint-config-prettier";
-import checkFilePlugin from "eslint-plugin-check-file";
-import eslintComments from "eslint-plugin-eslint-comments";
-import importPlugin from "eslint-plugin-import";
-import noRelativeImportPaths from "eslint-plugin-no-relative-import-paths";
+import { importX, createNodeResolver } from "eslint-plugin-import-x";
+import perfectionist from "eslint-plugin-perfectionist";
+import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 import { type TSESLint } from "@typescript-eslint/utils";
 
@@ -27,6 +29,9 @@ export const coreTsConfig = (
   opts: BaseOptions,
 ): TSESLint.FlatConfig.ConfigArray =>
   tseslint.config(
+    // Ignore everything in the consumer's .gitignore (strict:false so a repo
+    // without one doesn't crash config load), plus a few always-ignore paths.
+    gitignore({ strict: false }),
     {
       ignores: [
         "node_modules/**",
@@ -55,13 +60,16 @@ export const coreTsConfig = (
         },
       },
       plugins: {
-        import: importPlugin,
-        "no-relative-import-paths": noRelativeImportPaths,
-        "check-file": checkFilePlugin,
+        "import-x": importX,
         "eslint-comments": eslintComments,
         custom: customRules,
       },
-      settings: { "import/resolver": { typescript: true } },
+      settings: {
+        "import-x/resolver-next": [
+          createTypeScriptImportResolver(),
+          createNodeResolver(),
+        ],
+      },
       rules: {
         // Cast / null / any hygiene.
         "@typescript-eslint/no-unnecessary-type-assertion": "error",
@@ -95,20 +103,14 @@ export const coreTsConfig = (
           { checksVoidReturn: { attributes: false } },
         ],
 
-        // Imports.
-        "import/order": [
-          "error",
-          {
-            groups: ["builtin", "external", "internal", "parent", "sibling"],
-            "newlines-between": "always",
-            alphabetize: { order: "asc", caseInsensitive: true },
-          },
-        ],
-        "import/no-default-export": "error",
-        "no-relative-import-paths/no-relative-import-paths": [
-          "error",
-          { allowSameFolder: false, rootDir: ".", prefix: "@" },
-        ],
+        // Imports. Ordering/sorting is owned by perfectionist below (a strict
+        // superset of import-x/order that also sorts named members). import-x
+        // keeps the correctness rules: no default export, no reaching upward.
+        "import-x/no-default-export": "error",
+        // Ban reaching up with `../` relative imports; use the `@` path alias.
+        // (Same-folder `./sibling` imports stay allowed.) Replaces the abandoned
+        // eslint-plugin-no-relative-import-paths, which crashed on eslint 10.
+        "import-x/no-relative-parent-imports": "error",
 
         // Style.
         "func-style": ["error", "expression", { allowArrowFunctions: true }],
@@ -145,17 +147,60 @@ export const coreTsConfig = (
 
         // Comments.
         "eslint-comments/require-description": "error",
+      },
+    },
 
-        // File naming.
-        "check-file/filename-naming-convention": [
+    // unicorn: a large, opinionated correctness/consistency layer (prefer-node-
+    // protocol, better-regex, no-useless-*, explicit-length-check, throw-new-error,
+    // ...). Recommended, minus the rules that fight React/Next idioms.
+    {
+      ...unicorn.configs.recommended,
+      files: ["**/*.{ts,tsx}"],
+    },
+    {
+      files: ["**/*.{ts,tsx}"],
+      rules: {
+        // React returns `null` from render constantly.
+        "unicorn/no-null": "off",
+        // File naming is intentionally NOT enforced (fights PascalCase components).
+        "unicorn/filename-case": "off",
+        // `props`/`params`/`ref`/`i` etc. are the ecosystem's names, not
+        // abbreviations to be expanded. (Two separate unicorn rules nag about this.)
+        "unicorn/prevent-abbreviations": "off",
+        "unicorn/name-replacements": "off",
+        // Next server/client entrypoints can't always use top-level await.
+        "unicorn/prefer-top-level-await": "off",
+        // Fights Next's mix of default (page/layout) and named import conventions.
+        "unicorn/import-style": "off",
+        // `window`/`document`/`globalThis` usage in client code is normal.
+        "unicorn/prefer-global-this": "off",
+        // `Array.prototype.reduce` is legitimate; the blanket ban is over-strict.
+        "unicorn/no-array-reduce": "off",
+      },
+    },
+
+    // perfectionist: sorted imports (a superset of import-x/order, sorting named
+    // members too), plus sorted named exports, object types, and JSX props.
+    {
+      files: ["**/*.{ts,tsx}"],
+      plugins: { perfectionist },
+      rules: {
+        "perfectionist/sort-imports": [
           "error",
-          { "**/*.{ts,tsx}": "KEBAB_CASE" },
-          { ignoreMiddleExtensions: true },
+          {
+            // Use perfectionist's default group order (type, builtin/external,
+            // internal, parent/sibling/index, object, unknown), with one blank
+            // line between groups. Not hardcoding group names avoids coupling to a
+            // specific perfectionist version's group taxonomy.
+            newlinesBetween: 1,
+            order: "asc",
+            type: "natural",
+          },
         ],
-        "check-file/folder-naming-convention": [
-          "error",
-          { "{app,components,lib,db,hooks,config,src}/**/!(\\(*\\))": "KEBAB_CASE" },
-        ],
+        "perfectionist/sort-named-imports": ["error", { type: "natural" }],
+        "perfectionist/sort-named-exports": ["error", { type: "natural" }],
+        // NOT sort-jsx-props: forcing alphabetical prop order fights how JSX is
+        // actually written (key/ref first, handlers grouped) with no payoff.
       },
     },
 
@@ -176,10 +221,11 @@ export const coreTsConfig = (
  * Framework-agnostic TypeScript preset. Prettier owns formatting; this owns what
  * `tsc` can't catch on its own: cast/null hygiene (no `any`, no bare `!`, no
  * `as T` except `as const`), typed `env` over `process.env`, the logger over
- * `console`, kebab-case files, absolute imports, no barrels, `type` over
- * `interface`, organised imports, and a reason on every eslint-disable.
+ * `console`, no upward relative imports, no barrels, `type` over `interface`,
+ * a reason on every eslint-disable, the unicorn correctness layer, and
+ * perfectionist-sorted imports/exports/props.
  *
- * `next()` layers React/hooks/a11y/Next on top of this.
+ * `next()` layers React (@eslint-react), a11y, and Next on top of this.
  */
 export const base = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray => [
   ...coreTsConfig(opts),

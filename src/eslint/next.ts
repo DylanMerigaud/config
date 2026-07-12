@@ -1,27 +1,17 @@
+import eslintReact from "@eslint-react/eslint-plugin";
 import nextPlugin from "@next/eslint-plugin-next";
 import tanstackQuery from "@tanstack/eslint-plugin-query";
 import prettierConfig from "eslint-config-prettier";
 import jsxA11yPlugin from "eslint-plugin-jsx-a11y";
-import reactPlugin from "eslint-plugin-react";
-import reactHooksPlugin from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { type TSESLint } from "@typescript-eslint/utils";
 
 import { coreTsConfig, type BaseOptions } from "./base.js";
 
 /**
- * eslint-plugin-react-hooks v6 exposes `configs` at runtime, but its shipped type
- * declarations omit it. Read it through a structurally-typed view (an optional
- * `configs`), which the incomplete plugin type still satisfies, so no cast is
- * needed. Returns the flat-config array, or [] if the shape ever changes.
- */
-const flatRecommended = (plugin: {
-  configs?: { recommended?: TSESLint.FlatConfig.ConfigArray };
-}): TSESLint.FlatConfig.ConfigArray => plugin.configs?.recommended ?? [];
-
-/**
- * Next.js preset: the framework-agnostic `base` core plus React/hooks/a11y/Next,
- * TanStack Query, the React-specific custom rule, and the generic Next override
+ * Next.js preset: the framework-agnostic `base` core plus React (via @eslint-react,
+ * which owns hooks + the React Compiler rules too), accessibility (jsx-a11y), Next,
+ * TanStack Query, the custom event-callback rule, and the generic Next override
  * blocks (default-export exceptions for route files, relaxations for scripts and
  * seeds, and a lighter rule set in tests). Prettier is applied last.
  *
@@ -32,32 +22,31 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
   tseslint.config(
     ...coreTsConfig(opts),
 
-    // react-hooks (v6) ships its recommended set as a flat-config array that
-    // declares its own plugin, so spread it as its own entry. (Reaching for
-    // `.configs.recommended.rules` returns undefined in v6, a silent no-op.)
-    ...flatRecommended(reactHooksPlugin),
+    // @eslint-react: the modern, actively-maintained React ruleset (eslint 10
+    // native, 65 type-aware rules incl. the full hooks + React Compiler set:
+    // rules-of-hooks, exhaustive-deps, purity, set-state-in-render, ...). Replaces
+    // both the legacy eslint-plugin-react and eslint-plugin-react-hooks, which are
+    // stuck on eslint 9. Its configs are single flat-config objects, scoped to
+    // TS/TSX. recommended-typescript drops rules the type checker already enforces.
+    { ...eslintReact.configs["recommended-typescript"], files: ["**/*.{ts,tsx}"] },
 
-    // React / a11y / Next.
+    // Accessibility (jsx-a11y, not covered by @eslint-react) + Next. jsx-a11y's
+    // eslint peer still says ^9 but its rules run on eslint 10 (verified); the
+    // pnpm peer override in package.json allows the install.
     {
       files: ["**/*.{ts,tsx}"],
       plugins: {
-        react: reactPlugin,
         "jsx-a11y": jsxA11yPlugin,
         "@next/next": nextPlugin,
       },
-      settings: { react: { version: "detect" } },
       rules: {
-        ...reactPlugin.configs.recommended.rules,
         ...jsxA11yPlugin.configs.recommended.rules,
         ...nextPlugin.configs.recommended.rules,
         ...nextPlugin.configs["core-web-vitals"].rules,
-        // The new JSX transform, no `import React` needed.
-        "react/react-in-jsx-scope": "off",
-        "react/prop-types": "off",
         // Effects are the top source of subtle bugs: a missing dep silently stales
-        // a closure, an extra dep re-fires. react-hooks recommended ships this as a
-        // warning, which most gates ignore; make it a hard error.
-        "react-hooks/exhaustive-deps": "error",
+        // a closure, an extra dep re-fires. @eslint-react ships this as a warning;
+        // make it a hard error.
+        "@eslint-react/exhaustive-deps": "error",
         // Prefer the stable-identity event callback over useCallback.
         "custom/prefer-use-event-callback": "error",
       },
@@ -74,7 +63,7 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
         "proxy.ts",
         "*.config.{ts,mts,cts,js,mjs,cjs}",
       ],
-      rules: { "import/no-default-export": "off" },
+      rules: { "import-x/no-default-export": "off" },
     },
 
     // Standalone tsx entrypoints (scripts, the DB seed) read process.env directly

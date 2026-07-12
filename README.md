@@ -4,15 +4,19 @@ Shared ESLint presets (with a bundled custom-rule plugin), Prettier config, and 
 TypeScript base for my micro-SaaS bets. One package, one version bump, every repo
 stays in lockstep.
 
+Built on the modern eslint 10 stack: `@eslint-react` (React + hooks + the React
+Compiler rules, one plugin), `eslint-plugin-import-x`, `eslint-plugin-unicorn`
+(curated), and `eslint-plugin-perfectionist` for sorted imports.
+
 ## Install
 
 ```sh
 pnpm add -D @dylanmerigaud/config eslint typescript prettier
 ```
 
-`eslint`, `typescript`, and `prettier` are peer dependencies. Every ESLint plugin
-the presets use is a regular dependency of this package, so you install nothing
-else.
+`eslint` (>=10.3), `typescript` (>=5.5 <6.1, the range typescript-eslint
+supports), and `prettier` are peer dependencies. Every ESLint plugin the presets
+use is a regular dependency of this package, so you install nothing else.
 
 ## ESLint
 
