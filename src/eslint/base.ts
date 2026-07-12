@@ -162,8 +162,16 @@ export const coreTsConfig = (
       rules: {
         // React returns `null` from render constantly.
         "unicorn/no-null": "off",
-        // File naming is intentionally NOT enforced (fights PascalCase components).
-        "unicorn/filename-case": "off",
+        // Enforce kebab-case filenames repo-wide. It is the one casing that stays
+        // consistent across components, lib, and Next's required lowercase route
+        // files (page.tsx, route.ts, ...) with no split convention. Paths with a
+        // Next dynamic segment ([id], [postId], [...slug], [[...slug]]) are
+        // exempted: Next owns that bracket syntax and params are conventionally
+        // camelCase to match their usage in code.
+        "unicorn/filename-case": [
+          "error",
+          { case: "kebabCase", ignore: [/\[.*\]/u] },
+        ],
         // `props`/`params`/`ref`/`i` etc. are the ecosystem's names, not
         // abbreviations to be expanded. (Two separate unicorn rules nag about this.)
         "unicorn/prevent-abbreviations": "off",

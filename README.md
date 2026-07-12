@@ -80,6 +80,13 @@ export default [
 { rules: { "custom/no-index-files": ["error", { allow: ["src/mastra/index.ts"] }] } }
 ```
 
+### Filenames
+
+Filenames are enforced kebab-case (`user-card.tsx`, not `UserCard.tsx`) via
+`unicorn/filename-case`, the one casing consistent across components, lib, and
+Next's own lowercase route files. Next dynamic segments (`[postId]`, `[...slug]`)
+are exempted.
+
 ## Prettier
 
 In `package.json`:
