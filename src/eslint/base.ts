@@ -10,6 +10,7 @@ import tseslint from "typescript-eslint";
 import { type TSESLint } from "@typescript-eslint/utils";
 
 import { customRules } from "../rules/index.js";
+import { promoteWarns } from "./promote-warns.js";
 
 export type BaseOptions = {
   /**
@@ -47,8 +48,11 @@ export const coreTsConfig = (
       ],
     },
 
-    js.configs.recommended,
-    ...tseslint.configs.recommendedTypeChecked,
+    // Every third-party config is passed through promoteWarns at its spread
+    // site: the warn tier is abolished, an enabled rule is an error (see
+    // promote-warns.ts for the policy).
+    promoteWarns(js.configs.recommended),
+    ...tseslint.configs.recommendedTypeChecked.map(promoteWarns),
 
     // The main TypeScript rule set.
     {
@@ -111,7 +115,7 @@ export const coreTsConfig = (
         // (Same-folder `./sibling` imports stay allowed.) A plain `regex` on the
         // literal specifier, NOT import-x/no-relative-parent-imports: that rule
         // resolves the specifier first, so it (wrongly) flags every `@/…` alias
-        // import that lands in a sibling directory — the exact pattern this config
+        // import that lands in a sibling directory: the exact pattern this config
         // tells you to use. Matching `^\.\./` on the raw string bans only real
         // upward `../` hops and leaves `@/…` and `./…` alone.
         "no-restricted-imports": [
@@ -169,7 +173,7 @@ export const coreTsConfig = (
     // protocol, better-regex, no-useless-*, explicit-length-check, throw-new-error,
     // ...). Recommended, minus the rules that fight React/Next idioms.
     {
-      ...unicorn.configs.recommended,
+      ...promoteWarns(unicorn.configs.recommended),
       files: ["**/*.{ts,tsx}"],
     },
     {
@@ -252,6 +256,8 @@ export const coreTsConfig = (
  */
 export const base = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray => [
   ...coreTsConfig(opts),
-  // Prettier last, turn off all formatting rules.
-  prettierConfig,
+  // Prettier last, turn off all formatting rules. (promoteWarns is a no-op on
+  // an all-off config today; wrapped anyway so the "every third-party spread
+  // is promoted" invariant holds with zero exceptions.)
+  promoteWarns(prettierConfig),
 ];

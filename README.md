@@ -116,6 +116,11 @@ The Tailwind class-sorting plugin is bundled and resolved for you.
 The base sets `strict`, `noUncheckedIndexedAccess`, `noUnusedLocals/Parameters`,
 ES2022, bundler resolution. You add `paths`, the Next plugin, and include/exclude.
 
+## Version notes
+
+- 0.3.0: warn tier abolished; every enabled rule is an error (third-party
+  recommended warns are promoted at composition).
+
 ## Publishing (maintainer)
 
 Publishing uses npm Trusted Publishing (OIDC), no `NPM_TOKEN` secret. One-time

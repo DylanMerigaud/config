@@ -7,6 +7,7 @@ import tseslint from "typescript-eslint";
 import { type TSESLint } from "@typescript-eslint/utils";
 
 import { coreTsConfig, type BaseOptions } from "./base.js";
+import { promoteWarns, promoteWarnsInRules } from "./promote-warns.js";
 
 /**
  * Next.js preset: the framework-agnostic `base` core plus React (via @eslint-react,
@@ -28,7 +29,13 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
     // both the legacy eslint-plugin-react and eslint-plugin-react-hooks, which are
     // stuck on eslint 9. Its configs are single flat-config objects, scoped to
     // TS/TSX. recommended-typescript drops rules the type checker already enforces.
-    { ...eslintReact.configs["recommended-typescript"], files: ["**/*.{ts,tsx}"] },
+    // It ships a large chunk of its rules as warnings (exhaustive-deps included,
+    // and effects are the top source of subtle bugs: a missing dep silently stales
+    // a closure, an extra dep re-fires); promoteWarns makes them all hard errors.
+    {
+      ...promoteWarns(eslintReact.configs["recommended-typescript"]),
+      files: ["**/*.{ts,tsx}"],
+    },
 
     // Accessibility (jsx-a11y, not covered by @eslint-react) + Next. jsx-a11y's
     // eslint peer still says ^9 but its rules run on eslint 10 (verified); the
@@ -40,20 +47,16 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
         "@next/next": nextPlugin,
       },
       rules: {
-        ...jsxA11yPlugin.configs.recommended.rules,
-        ...nextPlugin.configs.recommended.rules,
-        ...nextPlugin.configs["core-web-vitals"].rules,
-        // Effects are the top source of subtle bugs: a missing dep silently stales
-        // a closure, an extra dep re-fires. @eslint-react ships this as a warning;
-        // make it a hard error.
-        "@eslint-react/exhaustive-deps": "error",
+        ...promoteWarnsInRules(jsxA11yPlugin.configs.recommended.rules),
+        ...promoteWarnsInRules(nextPlugin.configs.recommended.rules),
+        ...promoteWarnsInRules(nextPlugin.configs["core-web-vitals"].rules),
         // Prefer the stable-identity event callback over useCallback.
         "custom/prefer-use-event-callback": "error",
       },
     },
 
     // TanStack Query lint rules (bad query keys, missing deps in query fns).
-    ...tanstackQuery.configs["flat/recommended"],
+    ...tanstackQuery.configs["flat/recommended"].map(promoteWarns),
 
     // Next route files must default-export; config files too.
     {
@@ -92,6 +95,8 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
       },
     },
 
-    // Prettier last, turn off all formatting rules.
-    prettierConfig,
+    // Prettier last, turn off all formatting rules. (promoteWarns is a no-op on
+    // an all-off config today; wrapped anyway so the "every third-party spread
+    // is promoted" invariant holds with zero exceptions.)
+    promoteWarns(prettierConfig),
   );
