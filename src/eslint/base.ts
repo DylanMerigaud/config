@@ -105,12 +105,27 @@ export const coreTsConfig = (
 
         // Imports. Ordering/sorting is owned by perfectionist below (a strict
         // superset of import-x/order that also sorts named members). import-x
-        // keeps the correctness rules: no default export, no reaching upward.
+        // keeps the correctness rule: no default export.
         "import-x/no-default-export": "error",
         // Ban reaching up with `../` relative imports; use the `@` path alias.
-        // (Same-folder `./sibling` imports stay allowed.) Replaces the abandoned
-        // eslint-plugin-no-relative-import-paths, which crashed on eslint 10.
-        "import-x/no-relative-parent-imports": "error",
+        // (Same-folder `./sibling` imports stay allowed.) A plain `regex` on the
+        // literal specifier, NOT import-x/no-relative-parent-imports: that rule
+        // resolves the specifier first, so it (wrongly) flags every `@/…` alias
+        // import that lands in a sibling directory — the exact pattern this config
+        // tells you to use. Matching `^\.\./` on the raw string bans only real
+        // upward `../` hops and leaves `@/…` and `./…` alone.
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                regex: "^\\.\\./",
+                message:
+                  "Reaching up with `../` is banned. Use the `@` path alias (e.g. `@/lib/foo`); same-folder `./sibling` imports are fine.",
+              },
+            ],
+          },
+        ],
 
         // Style.
         "func-style": ["error", "expression", { allowArrowFunctions: true }],
