@@ -58,10 +58,13 @@ export const next = (opts: BaseOptions): TSESLint.FlatConfig.ConfigArray =>
     // TanStack Query lint rules (bad query keys, missing deps in query fns).
     ...tanstackQuery.configs["flat/recommended"].map(promoteWarns),
 
-    // Next route files must default-export; config files too.
+    // Next route files must default-export; config files too. The sitemap and
+    // robots metadata files are a `.ts`-only convention (no `.tsx` form), so they
+    // get their own glob rather than joining the page/layout/route list above.
     {
       files: [
         "app/**/{page,layout,not-found,error,loading,opengraph-image,route}.{ts,tsx}",
+        "app/**/{sitemap,robots}.ts",
         "middleware.ts",
         "proxy.ts",
         "*.config.{ts,mts,cts,js,mjs,cjs}",
